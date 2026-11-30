@@ -7,7 +7,7 @@ rm(list = ls())
 #source("https://raw.githubusercontent.com/TuckerPayne/Data/refs/heads/main/libraries.r") 
 
 library(readr)
-ccodes <- read_csv("https://raw.githubusercontent.com/TuckerPayne/Economic-Development/refs/heads/main/ccodes.csv?token=GHSAT0AAAAAAESRRMLIN7XP2PZH4JG5HV462YN2CHQ")
+ccodes <- read_csv("~/Downloads/ccodes.csv")
 
 #------------------------------------------------------------------------------#
 #bringing in data
@@ -90,7 +90,8 @@ df1 <- multidimensional_poverty_index_mpi %>%
   select(-c(Code, "World region according to OWID")) %>%
   rename(country = Entity,
          year = Year) %>%
-  left_join(ccodes, by = c("country" = "country", "year" = "year"))
+  left_join(ccodes, by = c("country" = "country", "year" = "year")) %>%
+  select(-c(country))
 
 complete <- complete %>%
   left_join(df1, by = c("ccode" = "ccode", "year" = "year"))
@@ -133,3 +134,39 @@ complete <- complete %>%
   left_join(ccodes, by = c("ccode" = "ccode", "year" = "year"))
 
 rm(share_of_population_living_in_poverty_by_national_poverty_lines,gini_coefficient_wb,multidimensional_poverty_index_mpi,df1,df2,df3)
+
+
+#------------------------------------------------------------------------------#
+#Building the Index
+#------------------------------------------------------------------------------#
+
+vars_needed <- c(
+  "gov_effectiveness_score",
+  "corruption",
+  "Incidence",
+  "Gini1",
+  "tax_rate",
+  "Taxes including social contributions"
+)
+
+dfc <- complete %>%
+  select(any_of(c("ccode", "country")), year, all_of(vars_needed)) %>%
+  filter(if_all(all_of(vars_needed), ~ !is.na(.x)))
+
+rci_data <- dfc[, vars_needed]
+
+rci_std <- as.data.frame(scale(rci_data))
+
+rci_std$country <- dfc$country
+rci_std$year <- dfc$year
+rci_std$ccode <- dfc$ccode
+
+index <- rci_std %>%
+  mutate(RCI = ((gov_effectiveness_score) + (corruption) + (Incidence) + (tax_rate) + (`Taxes including social contributions`))/(5))
+
+index$RCI_100 <- 100 * (
+  index$RCI-min(index$RCI, na.rm = TRUE)
+) / (
+  max(index$RCI, na.rm = TRUE) -
+  min(index$RCI, na.rm = TRUE)
+)
