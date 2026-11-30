@@ -170,3 +170,9 @@ index$RCI_100 <- 100 * (
   max(index$RCI, na.rm = TRUE) -
   min(index$RCI, na.rm = TRUE)
 )
+
+write_csv(index, "index_data.csv")
+
+
+#------------------------------------------------------------------------------#
+#
