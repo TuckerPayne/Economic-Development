@@ -64,7 +64,7 @@ df1 <- wid_raw %>%
 rm(wid_raw)
 
 library(readr)
-tax_revenues_as_a_share_of_gdp_unu_wider <- read_csv("~/Downloads/tax-revenues-as-a-share-of-gdp-unu-wider/tax-revenues-as-a-share-of-gdp-unu-wider.csv")
+tax_revenues_as_a_share_of_gdp_unu_wider <- read_csv("https://raw.githubusercontent.com/TuckerPayne/Economic-Development/refs/heads/main/tax-revenues-as-a-share-of-gdp-unu-wider.csv?token=GHSAT0AAAAAAESRRMLJJ7PXCGAFSKDH4KRW2YN2DTA")
 
 df2 <- tax_revenues_as_a_share_of_gdp_unu_wider %>%
   rename(country = Entity) %>% 
