@@ -1,0 +1,80 @@
+rm(list = ls())
+
+#3. install packages
+#source("https://raw.githubusercontent.com/TuckerPayne/Data/refs/heads/main/packages.r") 
+
+#4. load libraries
+#source("https://raw.githubusercontent.com/TuckerPayne/Data/refs/heads/main/libraries.r") 
+
+library(readr)
+ccodes <- read_csv("~/Downloads/ccodes.csv")
+
+#------------------------------------------------------------------------------#
+#bringing in data
+#------------------------------------------------------------------------------#
+
+#Government Effectiveness, Corrruption Control, Incidence, Gini
+wgi_raw <- WDI(
+  country = "all",
+  indicator = c(
+    "gov_effectiveness_score" = "GOV_WGI_GE_SC", # Governance score (0 to 100)
+    "corruption" = "GOV_WGI_CC_SC",
+    "Incidence" = "per_sa_allsa.ben_q1_tot",
+    "Gini" = "SI.POV.GINI",
+    "MPI" = "SI.POV.MPWB",
+    "headcount % Pop" = "SI.POV.MPUN"
+  ),
+  extra = TRUE
+)
+
+df <- wgi_raw %>%
+  filter(region != "Aggregates") %>%
+  select(-c(iso3c, status, lastupdated, capital, longitude, latitude, income, lending, region)) %>%
+  left_join(ccodes, by = c("country" = "country", "year" = "year")) %>%
+  select(-c(country, iso2c)) %>%
+  filter(!is.na(ccode))
+
+country_name <- wgi_raw %>%
+  select(country,iso2c,iso3c,year) %>%
+  left_join(ccodes, by = c("country" = "country", "year" = "year"))
+  
+rm(wgi_raw)
+
+#Tax data
+
+wid_raw <- download_wid(
+  indicators = c("aptinc", "adiinc"),
+  areas = "all",
+  perc = "p99p100",
+  ages = "992",
+  pop = "j",
+)
+
+df1 <- wid_raw %>%
+  select(-c(data_quality, percentile)) %>%
+  pivot_wider(names_from = variable, values_from = value) %>%
+  rename("Post-tax disp income" = adiinc992j,
+         "pre-tax income" = aptinc992j,
+         "iso2c" = country) %>%
+  mutate(tax_rate = ((`pre-tax income`)-(`Post-tax disp income`))/(`pre-tax income`)*100) %>%
+  left_join(country_name, by = c("iso2c" = "iso2c", "year" = "year")) %>%
+  select(-c(iso2c,iso3c,country)) %>%
+  filter(!is.na(ccode))
+
+rm(wid_raw)
+
+library(readr)
+tax_revenues_as_a_share_of_gdp_unu_wider <- read_csv("~/Downloads/tax-revenues-as-a-share-of-gdp-unu-wider/tax-revenues-as-a-share-of-gdp-unu-wider.csv")
+
+df2 <- tax_revenues_as_a_share_of_gdp_unu_wider %>%
+  rename(country = Entity) %>% 
+  left_join(ccodes, by = c("country" = "country", "Year" = "year")) %>%
+  select(-c(country,Code, "World region according to OWID"))%>%
+  filter(!is.na(ccode))
+
+complete <- df %>%
+  left_join(df1, by = c("ccode" = "ccode", "year" = "year"))
+
+complete <- complete %>%
+  left_join(df2, by = c("ccode" = "ccode", "year" = "Year")) %>%
+  relocate(ccode,year)
