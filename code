@@ -7,7 +7,7 @@ rm(list = ls())
 #source("https://raw.githubusercontent.com/TuckerPayne/Data/refs/heads/main/libraries.r") 
 
 library(readr)
-ccodes <- read_csv("~/Downloads/ccodes.csv")
+ccodes <- read_csv("https://raw.githubusercontent.com/TuckerPayne/Economic-Development/refs/heads/main/ccodes.csv?token=GHSAT0AAAAAAESRRMLIN7XP2PZH4JG5HV462YN2CHQ")
 
 #------------------------------------------------------------------------------#
 #bringing in data
