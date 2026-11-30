@@ -64,7 +64,7 @@ df1 <- wid_raw %>%
 rm(wid_raw)
 
 library(readr)
-tax_revenues_as_a_share_of_gdp_unu_wider <- read_csv("https://raw.githubusercontent.com/TuckerPayne/Economic-Development/refs/heads/main/tax-revenues-as-a-share-of-gdp-unu-wider.csv?token=GHSAT0AAAAAAESRRMLJJ7PXCGAFSKDH4KRW2YN2DTA")
+tax_revenues_as_a_share_of_gdp_unu_wider <- read_csv("https://ourworldindata.org/grapher/tax-revenues-as-a-share-of-gdp-unu-wider.csv?v=1&csvType=full&useColumnShortNames=false")
 
 df2 <- tax_revenues_as_a_share_of_gdp_unu_wider %>%
   rename(country = Entity) %>% 
@@ -78,3 +78,58 @@ complete <- df %>%
 complete <- complete %>%
   left_join(df2, by = c("ccode" = "ccode", "year" = "Year")) %>%
   relocate(ccode,year)
+
+rm(df,df1,df2,tax_revenues_as_a_share_of_gdp_unu_wider)
+
+
+#MPI
+library(readr)
+multidimensional_poverty_index_mpi <- read_csv("https://ourworldindata.org/grapher/multidimensional-poverty-index-mpi.csv?v=1&csvType=full&useColumnShortNames=false")
+
+df1 <- multidimensional_poverty_index_mpi %>%
+  select(-c(Code, "World region according to OWID")) %>%
+  rename(country = Entity,
+         year = Year) %>%
+  left_join(ccodes, by = c("country" = "country", "year" = "year"))
+
+complete <- complete %>%
+  left_join(df1, by = c("ccode" = "ccode", "year" = "year"))
+
+#GINI Better
+library(readr)
+gini_coefficient_wb <- read_csv("https://ourworldindata.org/grapher/gini-coefficient-wb.csv?v=1&csvType=full&useColumnShortNames=false&survey_comparability=no_spells") %>%
+  select(-c(Code)) %>%
+  rename(country = Entity, 
+         year = Year)
+
+df2 <- gini_coefficient_wb %>%
+  left_join(ccodes, by = c("country" = "country", "year" = "year")) %>%
+  mutate(`Gini coefficient` = `Gini coefficient`*100) %>%
+  select(-c(country))
+
+complete <- complete %>%
+  left_join(df2, by = c("ccode" = "ccode", "year" = "year"))
+
+#Headcount Ratio 
+library(readr)
+share_of_population_living_in_poverty_by_national_poverty_lines <- read_csv("https://ourworldindata.org/grapher/share-of-population-living-in-poverty-by-national-poverty-lines.csv?v=1&csvType=full&useColumnShortNames=false") %>%
+  select(-c(Code)) %>%
+  rename(country = Entity, 
+         year = Year)
+
+df3 <- share_of_population_living_in_poverty_by_national_poverty_lines %>%
+  left_join(ccodes, by = c("country" = "country", "year" = "year")) %>%
+  select(-c(country))
+
+complete <- complete %>%
+  left_join(df3, by = c("ccode" = "ccode", "year" = "year")) %>%
+  filter(year >= 1980)
+
+complete <- complete %>%
+  mutate(Gini1 = coalesce(`Gini coefficient`, Gini),
+        MPI1 = coalesce(`Multidimensional Poverty Index (MPI)`, MPI),
+        `Headcount Ratio` = coalesce(`Poverty headcount ratio at national poverty lines (% of population)`, `headcount % Pop`)) %>%
+  select(-c(`Gini coefficient`, Gini,`Multidimensional Poverty Index (MPI)`, MPI,`Poverty headcount ratio at national poverty lines (% of population)`, `headcount % Pop`)) %>%
+  left_join(ccodes, by = c("ccode" = "ccode", "year" = "year"))
+
+rm(share_of_population_living_in_poverty_by_national_poverty_lines,gini_coefficient_wb,multidimensional_poverty_index_mpi,df1,df2,df3)
